@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+    <title>PYRE OF DISCIPLINE | Tactic Ladder + Reward Wheel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;400;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: radial-gradient(circle at 20% 10%, #0b0e17, #010101);
+            font-family: 'Inter', sans-serif;
+            color: #eef5ff;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 1.2rem;
+        }
+
+        /* premium glass container */
+        .hierarchy-box {
+            max-width: 800px;
+            width: 100%;
+            background: rgba(6, 12, 24, 0.7);
+            backdrop-filter: blur(14px);
+            border-radius: 3rem;
+            border: 1px solid rgba(80, 140, 255, 0.4);
+            box-shadow: 0 30px 50px -20px black;
+            overflow: hidden;
+        }
+
+        /* header & progression */
+        .prog-header {
+            padding: 1.2rem 2rem 0.5rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            border-bottom: 1px solid rgba(110, 160, 255, 0.2);
+        }
+
+        .badge-tier {
+            background: #141f36;
+            padding: 0.2rem 1rem;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 700;
+        }
+
+        .progress-bar-bg {
+            background: #101a2a;
+            margin: 0.8rem 2rem;
+            border-radius: 48px;
+            height: 8px;
+        }
+
+        .progress-fill {
+            background: linear-gradient(90deg, #ff5e62, #ff9966);
+            width: 0%;
+            height: 8px;
+            border-radius: 48px;
+            transition: width 0.35s cubic-bezier(0.2, 0.9, 0.4, 1.1);
+        }
+
+        /* main tactic panel (fullscreen feeling) */
+        .tactic-stage {
+            min-height: 560px;
+            padding: 2rem 2.2rem 2rem 2.2rem;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+
+        .btn {
+            background: #1f2a44;
+            border: none;
+            padding: 0.8rem 1.6rem;
+            border-radius: 3rem;
+            font-weight: 600;
+            color: white;
+            cursor: pointer;
+            transition: all 0.15s;
+            font-size: 0.9rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(115deg, #e35112, #b12a0e);
+            box-shadow: 0 6px 14px rgba(227, 81, 18, 0.3);
+        }
+
+        .btn-success {
+            background: linear-gradient(115deg, #178d46, #0b5e2e);
+        }
+
+        .btn-danger {
+            background: linear-gradient(115deg, #b91c2c, #7a1420);
+        }
+
+        .flex-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-top: 2rem;
+            justify-content: center;
+        }
+
+        .timer-monster {
+            font-family: monospace;
+            font-size: 3.8rem;
+            font-weight: 800;
+            text-align: center;
+            background: #00000055;
+            border-radius: 2rem;
+            padding: 0.8rem;
+            letter-spacing: 0.3rem;
+        }
+
+        /* wheel reward styling */
+        .wheel-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+        }
+        .wheel {
+            width: 260px;
+            height: 260px;
+            border-radius: 50%;
+            position: relative;
+            overflow: hidden;
+            transition: transform 0.2s;
+            box-shadow: 0 0 0 8px #1f293d, 0 0 0 12px #03060e;
+            margin: 1rem auto;
+        }
+        .wheel-segment {
+            position: absolute;
+            width: 50%;
+            height: 50%;
+            transform-origin: 100% 100%;
+            clip-path: polygon(0% 0%, 100% 0%, 100% 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .spin-btn {
+            margin: 1.2rem;
+        }
+        .reward-output {
+            font-size: 1.5rem;
+            font-weight: bold;
+            background: #00000066;
+            border-radius: 60px;
+            padding: 0.3rem 1.2rem;
+        }
+        hr {
+            margin: 1rem 0;
+            border-color: #2e3b55;
+        }
+        @keyframes flameFlicker {
+            0% { text-shadow: 0 0 2px #ff7b2c; }
+            100% { text-shadow: 0 0 12px #ff3c00; }
+        }
+        .intense {
+            animation: flameFlicker 0.3s infinite alternate;
+        }
+    </style>
+</head>
+<body>
+<div class="hierarchy-box" id="appRoot">
+    <div class="prog-header">
+        <span><i class="fas fa-fire"></i> THE PYRE · TACTIC LADDER</span>
+        <span class="badge-tier" id="stepCounter">Step 0 / 12</span>
+    </div>
+    <div class="progress-bar-bg"><div class="progress-fill" id="tacticProgressFill"></div></div>
+    <div id="tacticDungeon" class="tactic-stage">
+        <!-- dynamic content injected -->
+    </div>
+</div>
+
+<script>
+    // ------------------- ENHANCED LONG HIERARCHY (12 tiers, flame intensity) -------------------
+    const TACTICS = [
+        { name: "1️⃣ 2‑MINUTE LIE", desc: "Just 120 seconds of work. Then you can stop. Trick your brain.", urgency: "gentle" },
+        { name: "2️⃣ OPEN CASE RITUAL", desc: "Open the book/flute/code editor. Nothing else. Zero pressure.", urgency: "soft" },
+        { name: "3️⃣ VIBRATING COUNTDOWN", desc: "5..4..3..2..1..GO + phone vibrates + screen shake. Break inertia.", urgency: "medium" },
+        { name: "4️⃣ DEATH TIMER (loss)", desc: "Set a timer. If it hits zero before you start → you owe 1 hour of extra work.", urgency: "spicy" },
+        { name: "5️⃣ PUBLIC SHAME STAKES", desc: "Post on social media (or text group) 'I will finish this in 2h or I donate $30'", urgency: "hot" },
+        { name: "6️⃣ COLD EXPOSURE", desc: "Splash cold water on your face + stand up and scream 'DO IT NOW'", urgency: "fiery" },
+        { name: "7️⃣ THE MIRROR OF REGRET", desc: "Future you delivers a soul-crushing monologue. Listen to all 3 stories.", urgency: "inferno" },
+        { name: "8️⃣ ACCOUNTABILITY COLLAR", desc: "Give someone your phone/laptop restrictions. They change password for 2h.", urgency: "blazing" },
+        { name: "9️⃣ NUCLEAR COMMITMENT", desc: "Destroy an escape route — delete a game, block YouTube till task done.", urgency: "volcanic" },
+        { name: "🔟 ABYSS DARKNESS", desc: "Turn off all lights, work only by candlelight + loud timer.", urgency: "apocalyptic" },
+        { name: "1️⃣1️⃣ FINAL STAND (no retreat)", desc: "Stream yourself working live (fake or real). 100 viewers watching.", urgency: "doom" },
+        { name: "1️⃣2️⃣ BLOOD OATH (last stance)", desc: "Sign a contract with your future self. If you fail → delete something precious.", urgency: "soulfire" }
+    ];
+
+    let currentTask = "";
+    let currentTacticIdx = 0;
+    let rewardUnlocked = false;
+    let activeTimer = null;
+    let lossActive = false;
+    let intervalLoss = null;
+
+    // helper DOM
+    const tacticContainer = document.getElementById("tacticDungeon");
+    const progressFill = document.getElementById("tacticProgressFill");
+    const stepSpan = document.getElementById("stepCounter");
+
+    function updateProgressUI() {
+        let percent = (currentTacticIdx / TACTICS.length) * 100;
+        progressFill.style.width = `${percent}%`;
+        stepSpan.innerText = `Step ${currentTacticIdx}/${TACTICS.length}`;
+    }
+
+    // move to next tactic or reward wheel
+    function advanceToNext() {
+        if (rewardUnlocked) return;
+        if (currentTacticIdx + 1 >= TACTICS.length) {
+            showRewardWheel();
+        } else {
+            currentTacticIdx++;
+            updateProgressUI();
+            renderCurrentTactic();
+        }
+    }
+
+    function skipToNext() {
+        if (rewardUnlocked) return;
+        if (currentTacticIdx + 1 >= TACTICS.length) {
+            showRewardWheel();
+        } else {
+            currentTacticIdx++;
+            updateProgressUI();
+            renderCurrentTactic();
+        }
+    }
+
+    // -------------------- REWARD WHEEL (spin for guilt-free phone time etc) --------------------
+    function showRewardWheel() {
+        rewardUnlocked = true;
+        const rewards = [
+            "📱 30 min GUILT-FREE PHONE SCROLL", "🍫 Eat snack + 20 min break", "🎮 45 min gaming", 
+            "📺 Binge 1 episode series", "🧘 15 min meditation (bonus calm)", "☕ Coffee + playlist time",
+            "🐱 Watch funny reels 20min", "🛌 1 hour power nap", "🎧 Listen to podcast / audiobook", "🎁 DOUBLE REWARD (pick again)"
+        ];
+        tacticContainer.innerHTML = `
+            <div style="text-align: center;" class="wheel-container">
+                <h2><i class="fas fa-crown"></i> YOU CONQUERED THE LADDER</h2>
+                <p>Spin the wheel → claim your reward</p>
+                <div class="wheel" id="rewardWheel" style="position: relative; width: 260px; height: 260px; margin: 1rem auto; border-radius: 50%; background: conic-gradient(from 0deg, #FFB347, #FF6B6B, #4ECDC4, #FFE66D, #FF8C42, #6A4E9B, #FFB347);"></div>
+                <button id="spinWheelBtn" class="btn btn-primary spin-btn"><i class="fas fa-sync-alt"></i> SPIN FOR REWARD</button>
+                <div id="winningReward" class="reward-output" style="margin-top: 1rem;">✨ ready to spin ✨</div>
+                <div class="flex-actions" style="margin-top: 2rem;">
+                    <button id="resetFullBtn" class="btn"><i class="fas fa-redo-alt"></i> New Task + Ladder</button>
+                </div>
+            </div>
+        `;
+
+        // build wheel segments
+        const wheelDiv = document.getElementById("rewardWheel");
+        const segmentCount = rewards.length;
+        const angleStep = 360 / segmentCount;
+        wheelDiv.style.background = `conic-gradient(${rewards.map((_, i) => {
+            const hue = (i * 35) % 360;
+            return `hsl(${hue}, 70%, 60%) ${angleStep * i}deg ${angleStep * (i+1)}deg`;
+        }).join(", ")})`;
+        
+        let spinning = false;
+        document.getElementById("spinWheelBtn").addEventListener("click", () => {
+            if (spinning) return;
+            spinning = true;
+            let rotation = Math.floor(Math.random() * 3600) + 360;
+            wheelDiv.style.transition = "transform 3s cubic-bezier(0.2, 0.8, 0.3, 1)";
+            wheelDiv.style.transform = `rotate(${rotation}deg)`;
+            setTimeout(() => {
+                const finalRotation = rotation % 360;
+                const segmentIndex = Math.floor(((360 - finalRotation) % 360) / angleStep);
+                const chosen = rewards[segmentIndex % segmentCount];
+                document.getElementById("winningReward").innerHTML = `🏆 REWARD: ${chosen} 🏆`;
+                spinning = false;
+                wheelDiv.style.transition = "none";
+                wheelDiv.style.transform = `rotate(${rotation % 360}deg)`;
+            }, 3000);
+        });
+        document.getElementById("resetFullBtn").addEventListener("click", () => location.reload());
+    }
+
+    // -------------------- render each tactic with unique flame mechanics --------------------
+    function renderCurrentTactic() {
+        if (rewardUnlocked) return;
+        const tactic = TACTICS[currentTacticIdx];
+        const idx = currentTacticIdx;
+        tacticContainer.innerHTML = "";
+
+        // header info
+        const titleDiv = document.createElement("div");
+        titleDiv.innerHTML = `<h2><i class="fas fa-skull"></i> ${tactic.name}</h2><p style="opacity:0.8;">${tactic.desc}</p>`;
+        tacticContainer.appendChild(titleDiv);
+
+        // dynamic guts based on index
+        if (idx === 0) { // 2min lie
+            const timerDiv = document.createElement("div");
+            timerDiv.className = "timer-monster";
+            timerDiv.id = "lieTimer";
+            timerDiv.innerText = "02:00";
+            tacticContainer.appendChild(timerDiv);
+            const btnDiv = document.createElement("div");
+            btnDiv.className = "flex-actions";
+            btnDiv.innerHTML = `<button id="startLieBtn" class="btn btn-primary">⏱️ START 2 MIN LIE</button>`;
+            tacticContainer.appendChild(btnDiv);
+            let countdownActive = false;
+            document.getElementById("startLieBtn").addEventListener("click", () => {
+                if (countdownActive) return;
+                let seconds = 120;
+                const timerEl = document.getElementById("lieTimer");
+                const interval = setInterval(() => {
+                    if (seconds <= 0) {
+                        clearInterval(interval);
+                        timerEl.innerText = "✅ DONE! keep flowing.";
+                    } else {
+                        seconds--;
+                        const mins = Math.floor(seconds/60);
+                        const secs = seconds%60;
+                        timerEl.innerText = `${mins.toString().padStart(2,'0')}:${secs.toString().padStart(2,'0')}`;
+                    }
+                }, 1000);
+                countdownActive = true;
+            });
+        } 
+        else if (idx === 1) { // open case
+            const btn = document.createElement("button");
+            btn.className = "btn btn-primary";
+            btn.innerHTML = '<i class="fas fa-box-open"></i> OPEN CASE / FILE (virtual)';
+            tacticContainer.appendChild(btn);
+            const msgDiv = document.createElement("div");
+            msgDiv.style.marginTop = "1rem";
+            tacticContainer.appendChild(msgDiv);
+            btn.addEventListener("click", () => { msgDiv.innerHTML = "✨ Opened! You already won half the battle. ✨"; });
+        }
+        else if (idx === 2) { // vibrating countdown
+            const countdownDisplay = document.createElement("div");
+            countdownDisplay.className = "timer-monster";
+            countdownDisplay.id = "vibeCount";
+            countdownDisplay.innerText = "⚡ READY ⚡";
+            tacticContainer.appendChild(countdownDisplay);
+            const actionBtn = document.createElement("button");
+            actionBtn.className = "btn btn-primary";
+            actionBtn.innerHTML = '<i class="fas fa-bell"></i> ACTIVATE 5..4..3..2..1..GO + VIBRATION';
+            tacticContainer.appendChild(actionBtn);
+            actionBtn.addEventListener("click", () => {
+                let count = 5;
+                const interval = setInterval(() => {
+                    if (count === 0) {
+                        clearInterval(interval);
+                        countdownDisplay.innerText = "🚀 GO! MOVE! 🚀";
+                        countdownDisplay.classList.add("intense");
+                        if (navigator.vibrate) navigator.vibrate(300);
+                        setTimeout(() => countdownDisplay.classList.remove("intense"), 600);
+                        return;
+                    }
+                    countdownDisplay.innerText = count;
+                    countdownDisplay.classList.add("intense");
+                    if (navigator.vibrate) navigator.vibrate(100);
+                    setTimeout(() => countdownDisplay.classList.remove("intense"), 200);
+                    count--;
+                }, 1000);
+            });
+        }
+        else if (idx === 3) { // death timer loss
+            const wrapper = document.createElement("div");
+            wrapper.innerHTML = `<div><label>⏲️ Set minutes to defeat: </label><input type="number" id="deathMinutes" value="5" style="width:80px;"></div>
+            <div class="timer-monster" id="deathTimerDisplay">--:--</div>
+            <div class="flex-actions"><button id="deathStartBtn" class="btn btn-primary">START DEATH TIMER</button><button id="deathVictoryBtn" class="btn btn-success">✔️ DONE / BEAT TIMER</button></div>`;
+            tacticContainer.appendChild(wrapper);
+            let deathSec = 0;
+            let deathInterval = null;
+            let activeFlag = false;
+            const timerSpan = document.getElementById("deathTimerDisplay");
+            document.getElementById("deathStartBtn").addEventListener("click", () => {
+                if (deathInterval) clearInterval(deathInterval);
+                let mins = parseInt(document.getElementById("deathMinutes").value);
+                if (isNaN(mins)) mins = 5;
+                deathSec = mins * 60;
+                activeFlag = true;
+                updateDeathDisplay();
+                deathInterval = setInterval(() => {
+                    if (!activeFlag) return;
+                    if (deathSec <= 0) {
+                        clearInterval(deathInterval);
+                        timerSpan.innerText = "💀 YOU LOSE: +1 LOSS 💀";
+                        skipToNext();
+                        activeFlag = false;
+                    } else {
+                        deathSec--;
+                        updateDeathDisplay();
+                    }
+                }, 1000);
+                function updateDeathDisplay() {
+                    let m = Math.floor(deathSec/60);
+                    let s = deathSec%60;
+                    timerSpan.innerText = `${m.toString().padStart(2,'0')}:${s.toString().padStart(2,'0')}`;
+                }
+            });
+            document.getElementById("deathVictoryBtn").addEventListener("click", () => {
+                if (deathInterval) clearInterval(deathInterval);
+                if (activeFlag && deathSec > 0) advanceToNext();
+                else if (deathSec <= 0) skipToNext();
+                else advanceToNext();
+                activeFlag = false;
+            });
+        }
+        else if (idx === 4) { // public shame stakes
+            const shameDiv = document.createElement("div");
+            shameDiv.innerHTML = `<p><i class="fab fa-twitter"></i> <strong>SHAME CONTRACT</strong></p>
+            <textarea id="shamePost" rows="2" placeholder="I, [name], will finish ${currentTask} in 2 hours or I will donate $30 to a cause I hate..."></textarea>
+            <div class="flex-actions"><button id="simulatePostBtn" class="btn btn-danger">SIMULATE PUBLIC POST</button></div>`;
+            tacticContainer.appendChild(shameDiv);
+            document.getElementById("simulatePostBtn").addEventListener("click", () => {
+                alert("⛔ Stakes raised! You've declared publicly. Social pressure active. Complete task to avoid humiliation.");
+            });
+        }
+        else if (idx === 5) { // cold exposure + scream
+            const coldZone = document.createElement("div");
+            coldZone.innerHTML = `<div class="flex-actions"><button id="coldSplashBtn" class="btn"><i class="fas fa-temperature-low"></i> SIMULATE COLD SPLASH</button><button id="screamBtn" class="btn">📢 SCREAM 'DO IT NOW'</button></div>`;
+            tacticContainer.appendChild(coldZone);
+            document.getElementById("coldSplashBtn").addEventListener("click", () => alert("❄️ Cold water triggered! Wake up adrenaline."));
+            document.getElementById("screamBtn").addEventListener("click", () => alert("🔥 SCREAM DONE! You are now ready to work."));
+        }
+        else if (idx === 6) { // mirror of regret (3 stories)
+            const regretArr = [
+                "“You're 50. Never touched your dream. Dying with 'what if' carved in your bones.”",
+                "“I wasted decades. Now my hands shake. The unwritten book haunts me daily.”",
+                "“Your future spouse left because you never grew. Regret is heavier than work.”"
+            ];
+            let regretIdx = 0;
+            const regretBox = document.createElement("div");
+            regretBox.className = "glass-card";
+            regretBox.style.background = "#1a1122";
+            regretBox.style.padding = "1rem";
+            regretBox.style.borderRadius = "2rem";
+            regretBox.innerHTML = `<i class="fas fa-ghost"></i> <em id="regretMsg">${regretArr[0]}</em><div class="flex-actions"><button id="nextRegretBtn">next story →</button></div>`;
+            tacticContainer.appendChild(regretBox);
+            const msgSpan = regretBox.querySelector("#regretMsg");
+            document.getElementById("nextRegretBtn").addEventListener("click", () => {
+                regretIdx = (regretIdx+1)%regretArr.length;
+                msgSpan.innerText = regretArr[regretIdx];
+            });
+        }
+        else if (idx === 7) { // accountability collar
+            const collarDiv = document.createElement("div");
+            collarDiv.innerHTML = `<p>Give a friend your device restrictions. Simulate: </p><div class="flex-actions"><button id="simulateCollarBtn" class="btn">LOCK PHONE (SIMULATION)</button></div>`;
+            tacticContainer.appendChild(collarDiv);
+            document.getElementById("simulateCollarBtn").addEventListener("click", () => alert("⛓️ Accountability activated. You cannot escape for 1 hour."));
+        }
+        else if (idx === 8) { // nuclear commitment (delete escape)
+            const nukeDiv = document.createElement("div");
+            nukeDiv.innerHTML = `<p>Delete a distraction app or block YouTube for today.<br><button id="simulateDeleteBtn" class="btn btn-danger">🧨 I DELETE / BLOCK (Simulate)</button></p>`;
+            tacticContainer.appendChild(nukeDiv);
+            document.getElementById("simulateDeleteBtn").addEventListener("click", () => alert("Nuclear commitment recorded! No turning back."));
+        }
+        else if (idx === 9) { // abyss darkness
+            const darkDiv = document.createElement("div");
+            darkDiv.innerHTML = `<p>🌑 Turn lights off (except screen) and use candle mode.<br><button id="darkModeBtn" class="btn">✔️ I ACCEPT THE DARK</button></p>`;
+            tacticContainer.appendChild(darkDiv);
+            document.getElementById("darkModeBtn").addEventListener("click", () => alert("You work in the abyss. Focus max."));
+        }
+        else if (idx === 10) { // final stand (live stream)
+            const liveDiv = document.createElement("div");
+            liveDiv.innerHTML = `<p>📡 Go live (just imaginary) — simulate streaming yourself working. No retreat. <br><button id="simulateStreamBtn" class="btn btn-primary">START SIMULATED STREAM</button></p>`;
+            tacticContainer.appendChild(liveDiv);
+            document.getElementById("simulateStreamBtn").addEventListener("click", () => alert("🔥 You are now accountable to 100 imaginary viewers. Work now."));
+        }
+        else if (idx === 11) { // blood oath : last stance
+            const oathDiv = document.createElement("div");
+            oathDiv.innerHTML = `<p>✍️ SIGN THE BLOOD OATH: "I will complete ${currentTask} today or delete one precious file/asset."<br>
+            <input type="text" id="oathSacrifice" placeholder="What will you sacrifice? (e.g., game save, social account)"><br>
+            <div class="flex-actions"><button id="signOathBtn" class="btn btn-danger">🔪 SIGN OATH</button></div>`;
+            tacticContainer.appendChild(oathDiv);
+            document.getElementById("signOathBtn").addEventListener("click", () => {
+                let sacrifice = document.getElementById("oathSacrifice").value || "a cherished memory";
+                alert(`🩸 Blood oath sealed. Fail → ${sacrifice} will be deleted. Work or perish.`);
+            });
+        }
+
+        // common action buttons: "IT WORKED" + "TOO WEAK / ESCALATE"
+        const actionDiv = document.createElement("div");
+        actionDiv.className = "flex-actions";
+        actionDiv.style.marginTop = "2rem";
+        actionDiv.style.borderTop = "1px solid rgba(255,120,0,0.3)";
+        actionDiv.style.paddingTop = "1.5rem";
+        actionDiv.innerHTML = `
+            <button id="workedTacticBtn" class="btn btn-success"><i class="fas fa-check"></i> ✅ IT WORKED → advance</button>
+            <button id="escalateBtn" class="btn btn-danger"><i class="fas fa-arrow-up"></i> ❌ DIDN'T WORK → next tactic</button>
+        `;
+        tacticContainer.appendChild(actionDiv);
+        document.getElementById("workedTacticBtn").addEventListener("click", advanceToNext);
+        document.getElementById("escalateBtn").addEventListener("click", skipToNext);
+    }
+
+    // initial task capture modal
+    function requestTask() {
+        const modal = document.createElement("div");
+        modal.style.position = "fixed";
+        modal.style.top = "0";
+        modal.style.left = "0";
+        modal.style.width = "100%";
+        modal.style.height = "100%";
+        modal.style.background = "rgba(0,0,0,0.9)";
+        modal.style.backdropFilter = "blur(14px)";
+        modal.style.display = "flex";
+        modal.style.alignItems = "center";
+        modal.style.justifyContent = "center";
+        modal.style.zIndex = "10000";
+        modal.innerHTML = `
+            <div class="hierarchy-box" style="max-width: 460px; text-align: center; padding: 2rem;">
+                <i class="fas fa-dragon" style="font-size: 3rem;"></i>
+                <h2>WHAT MUST YOU CONQUER?</h2>
+                <input type="text" id="taskNameModal" placeholder="e.g., FLUTE PRACTICE, DATES, CODING" style="width: 100%; margin: 1rem 0;">
+                <div class="flex-actions"><button id="confirmTaskModalBtn" class="btn btn-primary">BEGIN THE LADDER 🔥</button></div>
+                <p style="font-size: 0.7rem; margin-top: 1rem;">12 escalating tactics → no escape → reward wheel</p>
+            </div>
+        `;
+        document.body.appendChild(modal);
+        document.getElementById("confirmTaskModalBtn").addEventListener("click", () => {
+            const taskVal = document.getElementById("taskNameModal").value.trim();
+            if (!taskVal) return alert("Enter your quest.");
+            currentTask = taskVal;
+            currentTacticIdx = 0;
+            updateProgressUI();
+            renderCurrentTactic();
+            modal.remove();
+        });
+        const inputField = document.getElementById("taskNameModal");
+        if (inputField) inputField.addEventListener("keypress", e => { if(e.key === "Enter") document.getElementById("confirmTaskModalBtn").click(); });
+    }
+
+    requestTask();
+</script>
+</body>
+</html>
